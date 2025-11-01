@@ -1,0 +1,183 @@
+﻿@model Committee
+
+
+@{
+    ViewData["Title"] = "Create";
+
+    var roles = ViewBag.Roles as List<Role>;
+}
+
+
+
+<h1>Create</h1>
+<form asp-action="Create" method="post" id="committeeForm" enctype="multipart/form-data">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="form-group">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Istemparry"></label>
+        <input asp-for="Istemparry" type="checkbox" />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Purpose"></label>
+        <input asp-for="Purpose" class="form-control" />
+        <span asp-validation-for="Purpose" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Descrptions"></label>
+        <textarea asp-for="Descrptions" class="form-control"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="startDate"></label>
+        <input asp-for="startDate" type="date" class="form-control" />
+        <span asp-validation-for="startDate" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="endData"></label>
+        <input asp-for="endData" type="date" class="form-control" />
+        <span asp-validation-for="endData" class="text-danger"></span>
+    </div>
+
+    <hr />
+    <h4>إضافة المشاركين</h4>
+
+    <input type="text" id="empSearch" placeholder="ابحث عن موظف..." class="form-control" />
+    <button type="button" id="btnAddEmp" class="btn btn-secondary">بحث</button>
+
+    <table id="participantsTable" class="table">
+        <thead>
+            <tr>
+                <th>الموظف</th>
+                <th>المسمى الوظيفي</th>
+                <th>الدور</th>
+                <th>إزالة</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="form-group">
+        <input type="file" id="committeeFiles" name="files" multiple class="form-control" />
+    </div>
+
+    <table id="filesTable" class="table">
+        <thead>
+            <tr>
+                <th>اسم الملف</th>
+                <th>الحجم (KB)</th>
+                <th>إزالة</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <button type="submit" class="btn btn-primary">حفظ</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        let participants = [];
+
+        $("#btnAddEmp").click(function () {
+            var name = $("#empSearch").val();
+            $.getJSON('/Committees/SearchEmployee', { name: name }, function (data) {
+                if (data.length > 0) {
+                    var emp = data[0];
+
+                    // تحقق لو الموظف موجود بالفعل
+                    var exists = participants.some(p => p.employeeId === emp.employeeId);
+                    if (exists) {
+                        alert("الموظف موجود بالفعل في القائمة.");
+                        return;
+                    }
+
+                    var row = `
+                        <tr data-id="${emp.employeeId}">
+                            <td>${emp.fullName}</td>
+                            <td>${emp.jobtitle}</td>
+                            <td>
+                                <select name="participants[${participants.length}].RoleId" class="form-control">
+
+                                    @if(roles!=null)
+        {
+                 @foreach (var role in roles)
+                                        {
+                                                        <option value="@role.RoleId">@role.RoleName</option>
+                                        }
+        }
+        </select>
+                                <input type="hidden" name="participants[${participants.length}].EmployeeId" value="${emp.employeeId}" />
+                            </td>
+                            <td><button type="button" class="btn btn-danger btn-sm removeEmp">X</button></td>
+                        </tr>`;
+                    $("#participantsTable tbody").append(row);
+                    participants.push(emp);
+                } else {
+                    alert("لم يتم العثور على موظف بهذا الاسم.");
+                }
+            });
+        });
+
+        $(document).on('click', '.removeEmp', function () {
+            $(this).closest('tr').remove();
+        });
+
+
+              // عرض الملفات المختارة في جدول
+        $("#committeeFiles").on("change", function (e) {
+            selectedFiles = Array.from(e.target.files);
+            let rows = "";
+            selectedFiles.forEach((f, i) => {
+                rows += `
+                    <tr>
+                        <td>${f.name}</td>
+                        <td>${(f.size / 1024).toFixed(2)}</td>
+                        <td><button type="button" class="btn btn-danger btn-sm removeFile" data-index="${i}">X</button></td>
+                    </tr>`;
+            });
+            $("#filesTable tbody").html(rows);
+        });
+
+        // حذف ملف من القائمة
+        $(document).on("click", ".removeFile", function () {
+            const index = $(this).data("index");
+            selectedFiles.splice(index, 1);
+            $(this).closest("tr").remove();
+        });
+
+        // إرسال البيانات والملفات باستخدام FormData
+        $("#committeeForm").submit(function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            selectedFiles.forEach(f => formData.append("files", f));
+
+            $.ajax({
+                url: '/Committees/Create',
+                type: 'POST',
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (res) {
+                    alert("تم إنشاء اللجنة وحفظ الملفات بنجاح ✅");
+                    window.location.href = "/Committees/Index";
+                },
+                error: function (err) {
+                    alert("حدث خطأ أثناء الحفظ ❌");
+                    console.log(err);
+                }
+            });
+        });
+
+    </script>
+}
