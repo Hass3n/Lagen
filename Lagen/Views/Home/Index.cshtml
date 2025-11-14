@@ -1,8 +1,65 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- Page layout -->
+<div class="d-flex justify-content-center align-items-center vh-100 bg-light">
+    <div class="card text-center shadow-lg border-0" style="width: 20rem; border-radius: 1.5rem;">
+        <div class="card-body p-5 position-relative">
+
+            <h5 class="card-title text-muted mb-4">👨‍💼 عدد الموظفين</h5>
+
+            <!-- Spinner -->
+            <div id="loader" class="d-flex justify-content-center align-items-center" style="height: 80px;">
+                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+            </div>
+
+            <!-- Number (hidden initially) -->
+            <h1 id="employeeCount" class="fw-bold text-primary" style="display:none; font-size:3rem;">0</h1>
+
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(function () {
+
+            // Simulate loading (optional delay for nice effect)
+            setTimeout(function () {
+                $.ajax({
+                    url: '/Home/GetEmployeesCount',
+                    type: 'GET',
+                    success: function (data) {
+
+                        // Hide spinner smoothly
+                        $('#loader').fadeOut(500, function () {
+                            // Show the number
+                            $('#employeeCount').fadeIn(600);
+
+                            // Animate number counting up
+                            $({ countNum: 0 }).animate({ countNum: data }, {
+                                duration: 1200,
+                                easing: 'swing',
+                                step: function () {
+                                    $('#employeeCount').text(Math.floor(this.countNum));
+                                },
+                                complete: function () {
+                                    $('#employeeCount').text(this.countNum);
+                                }
+                            });
+                        });
+                    },
+                    error: function () {
+                        $('#loader').fadeOut(300, function () {
+                            $('#employeeCount').text('Error!').css('color', 'red').fadeIn(300);
+                        });
+                    }
+                });
+            }, 700);
+
+        });
+    </script>
+}

@@ -18,4 +18,8 @@
     <ProjectReference Include="..\Lagen.BLL\Lagen.BLL.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="ViewModels\" />
+  </ItemGroup>
+
 </Project>
